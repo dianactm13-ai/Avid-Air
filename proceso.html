@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proceso y Pruebas | AvidAir</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --dark:#020a12; --cyan:#00d4ff; --cyan2:#00fff7; --purple:#a855f7;
+      --text:#c8d8e8; --muted:#4a6680; --border:rgba(0,212,255,0.1);
+    }
+    html { scroll-behavior:smooth; }
+    body { font-family:'DM Sans',sans-serif; background:var(--dark); color:var(--text); overflow-x:hidden; }
+    .bg { position:fixed; inset:0; z-index:0;
+      background: radial-gradient(ellipse 60% 40% at 10% 10%, rgba(0,212,255,0.06) 0%,transparent 55%),
+                  radial-gradient(ellipse 50% 50% at 90% 90%, rgba(168,85,247,0.05) 0%,transparent 55%),
+                  #020a12; }
+    .grid { position:fixed; inset:0; z-index:0;
+      background-image: linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),
+                        linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);
+      background-size:60px 60px; }
+
+    nav { position:fixed; top:0; left:0; right:0; z-index:100;
+      padding:1rem 2.5rem; display:flex; align-items:center; justify-content:space-between;
+      background:rgba(2,10,18,0.85); backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border); }
+    .nav-brand { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; letter-spacing:0.1em; color:var(--cyan); text-decoration:none; }
+    .nav-brand span { color:rgba(255,255,255,0.35); }
+    .nav-back { font-size:0.75rem; letter-spacing:0.15em; text-transform:uppercase;
+      color:var(--muted); text-decoration:none; transition:color 0.2s; }
+    .nav-back:hover { color:var(--cyan); }
+    .nav-back::before { content:'← '; }
+
+    .page-hero { position:relative; z-index:1; padding:8rem 2rem 3rem; max-width:1000px; margin:0 auto; }
+    .sec-label { font-size:0.65rem; letter-spacing:0.25em; text-transform:uppercase; color:var(--cyan); margin-bottom:0.75rem; }
+    .page-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.5rem,7vw,5rem);
+      letter-spacing:0.03em; color:#fff; line-height:1; margin-bottom:1rem; }
+    .page-title span { color:var(--cyan); }
+    .page-sub { color:var(--muted); font-size:0.97rem; line-height:1.75; max-width:600px; margin-bottom:2rem; }
+
+    .steps-nav { display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:3rem; }
+    .step-pill { font-size:0.7rem; letter-spacing:0.1em; text-transform:uppercase;
+      padding:0.45rem 1rem; border:1px solid rgba(0,212,255,0.15); border-radius:20px;
+      color:var(--muted); text-decoration:none; transition:all 0.2s; }
+    .step-pill:hover { border-color:rgba(0,212,255,0.5); color:var(--cyan); }
+
+    .content { position:relative; z-index:1; max-width:1000px; margin:0 auto; padding:0 2rem; }
+    .section { padding:4rem 0; border-bottom:1px solid rgba(0,212,255,0.06); }
+    .section:last-child { border-bottom:none; }
+
+    .step-number { font-family:'Bebas Neue',sans-serif; font-size:5rem;
+      color:rgba(0,212,255,0.07); line-height:1; margin-bottom:-1rem; }
+    .sec-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.8rem,4vw,2.8rem);
+      letter-spacing:0.03em; color:#fff; margin-bottom:1rem; line-height:1.1; }
+    .sec-body { color:var(--muted); line-height:1.85; font-size:0.95rem; margin-bottom:2rem; }
+    .sec-body p { margin-bottom:1rem; }
+    .sec-body strong { color:var(--text); }
+
+    /* IMAGEN COMPLETA sin recorte */
+    .img-full { border-radius:10px; overflow:hidden; border:1px solid rgba(0,212,255,0.12);
+      margin-bottom:1rem; background:#000; }
+    .img-full img { width:100%; display:block; height:auto; }
+    .img-cap { padding:0.6rem 1rem; background:rgba(7,20,32,0.95);
+      font-size:0.7rem; letter-spacing:0.06em; color:var(--muted); }
+
+    /* GRID de 2 columnas también sin recorte */
+    .img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+      gap:1rem; margin-bottom:1rem; }
+
+    /* PLACEHOLDER */
+    .img-placeholder { width:100%; min-height:220px;
+      background:rgba(0,212,255,0.03); border:2px dashed rgba(0,212,255,0.15);
+      border-radius:10px; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:0.75rem;
+      color:var(--muted); font-size:0.78rem; letter-spacing:0.1em; text-transform:uppercase; }
+    .img-placeholder .ph-icon { font-size:2rem; opacity:0.35; }
+    .img-placeholder .ph-text { opacity:0.45; }
+
+    /* VIDEO placeholder */
+    .video-placeholder { width:100%; min-height:220px;
+      background:rgba(168,85,247,0.04); border:2px dashed rgba(168,85,247,0.2);
+      border-radius:10px; display:flex; flex-direction:column;
+      align-items:center; justify-content:center; gap:0.75rem;
+      color:var(--muted); font-size:0.78rem; letter-spacing:0.1em; text-transform:uppercase; }
+    .video-placeholder .ph-icon { font-size:2.5rem; opacity:0.4; }
+    /* Para video de YouTube: reemplaza por <iframe width="100%" height="400"
+       src="https://www.youtube.com/embed/TU_ID" frameborder="0" allowfullscreen
+       style="border-radius:10px;display:block;"></iframe> */
+
+    .hl-box { background:rgba(0,212,255,0.04); border:1px solid rgba(0,212,255,0.15);
+      border-left:3px solid var(--cyan); border-radius:8px; padding:1.5rem 2rem; margin:1.5rem 0; }
+    .hl-box h4 { color:var(--cyan); font-size:0.75rem; letter-spacing:0.15em;
+      text-transform:uppercase; margin-bottom:0.75rem; }
+    .hl-list { list-style:none; display:flex; flex-direction:column; gap:0.4rem; }
+    .hl-list li { font-size:0.88rem; color:var(--muted); padding-left:1.25rem;
+      position:relative; line-height:1.6; }
+    .hl-list li::before { content:'✓'; position:absolute; left:0; color:var(--cyan2);
+      font-size:0.75rem; top:0.1rem; }
+
+    .page-nav { display:flex; justify-content:space-between; padding:3rem 0 4rem; }
+    .page-nav a { text-decoration:none; font-size:0.8rem; font-weight:600;
+      letter-spacing:0.1em; text-transform:uppercase; color:var(--muted);
+      transition:color 0.2s; border:1px solid rgba(0,212,255,0.15);
+      padding:0.75rem 1.5rem; border-radius:6px; }
+    .page-nav a:hover { color:var(--cyan); border-color:rgba(0,212,255,0.4); }
+
+    footer { position:relative; z-index:1; text-align:center; padding:2rem;
+      font-size:0.75rem; color:var(--muted); border-top:1px solid var(--border); }
+
+    @media(max-width:768px) {
+      nav { padding:1rem 1.5rem; }
+      .page-hero { padding:7rem 1.5rem 2rem; }
+      .img-grid { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="grid"></div>
+
+<nav>
+  <a href="index.html" class="nav-brand">Avid<span>Air</span></a>
+  <a href="anemometro.html" class="nav-back">Anemómetro</a>
+</nav>
+
+<div class="page-hero">
+  <p class="sec-label">// AvidAir · Etapas de Implementación</p>
+  <h1 class="page-title">Proceso<br><span>y Pruebas</span></h1>
+  <p class="page-sub">
+    Registro del proceso completo de construcción, integración y validación del sistema AvidAir,
+    desde las simulaciones iniciales hasta el diseño final de ensamblaje.
+  </p>
+  <div class="steps-nav">
+    <a href="#simulacion"       class="step-pill">01 · Simulación</a>
+    <a href="#sensor"           class="step-pill">02 · Sensor</a>
+    <a href="#sensor-opamp"     class="step-pill">03 · Sensor + OTA</a>
+    <a href="#sistema-completo" class="step-pill">04 · Sistema completo</a>
+    <a href="#calibracion"      class="step-pill">05 · Calibración</a>
+    <a href="#ensamblaje"       class="step-pill">06 · Ensamblaje</a>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- ══ 01 SIMULACIÓN ══ -->
+  <section class="section" id="simulacion">
+    <div class="step-number">01</div>
+    <p class="sec-label">// Etapa 1</p>
+    <h2 class="sec-title">Simulación del Sistema</h2>
+    <div class="sec-body">
+      <p>
+        Antes de implementar el circuito físico, se realizaron simulaciones en <strong>LTSpice</strong>
+        para verificar el comportamiento del circuito de acondicionamiento de señal (OTA) y su
+        respuesta ante la señal del sensor de viento.
+      </p>
+    </div>
+
+    <div style="max-width:600px;margin:0 auto 1rem;border-radius:10px;overflow:hidden;border:1px solid rgba(0,212,255,0.12);background:#000;">
+      <img src="images/sim_circuito.png" alt="Circuito OTA en LTSpice" style="width:100%;display:block;height:auto;">
+      <div class="img-cap">// Circuito OTA completo en LTSpice — transistores 2N3904 y 2N3906</div>
+    </div>
+
+    <div class="img-grid">
+      <div class="img-full">
+        <img src="images/sim_resultado.png" alt="Resultado simulación">
+        <div class="img-cap">// Resultado .tran — V(vin) y V(vout) · 0 a 5 V</div>
+      </div>
+      <div class="img-full">
+        <img src="images/sim_diagrama.png" alt="Diagrama de procesamiento">
+        <div class="img-cap">// Diagrama de procesamiento Arduino + LCD + sensor simulado</div>
+      </div>
+    </div>
+
+    <div class="hl-box">
+      <h4>Resultados</h4>
+      <ul class="hl-list">
+        <li>Verificación del punto de operación del OTA en LTSpice</li>
+        <li>Señal de entrada SINE(2.5 2.5 35) — rango 0 a 5 V</li>
+        <li>Vout siguiendo correctamente a Vin en todo el rango</li>
+        <li>Diagrama de procesamiento validado: sensor → OTA → Arduino → LCD</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══ 02 SENSOR ══ -->
+  <section class="section" id="sensor">
+    <div class="step-number">02</div>
+    <p class="sec-label">// Etapa 2</p>
+    <h2 class="sec-title">Funcionamiento del Sensor</h2>
+    <div class="sec-body">
+      <p>
+        Se caracterizó la salida del sensor de velocidad del viento, verificando la señal analógica
+        generada en función de la velocidad. El sensor entrega una señal de <strong>0 a 5 V</strong>
+        proporcional a la velocidad del viento entre 0 y 25 m/s.
+      </p>
+    </div>
+
+    <div style="max-width:320px;margin:0 auto 1rem;border-radius:10px;overflow:hidden;border:1px solid rgba(0,212,255,0.12);background:#000;">
+      <img src="images/sensor_foto.png" alt="Sensor de velocidad del viento" style="width:100%;display:block;height:auto;">
+      <div class="img-cap">// Sensor de velocidad del viento de 3 copas — salida analógica 0–5 V</div>
+    </div>
+
+    <div class="hl-box">
+      <h4>Características del Sensor</h4>
+      <ul class="hl-list">
+        <li>Rango de medición: 0 – 25 m/s</li>
+        <li>Salida analógica: 0 – 5 V proporcional a la velocidad</li>
+        <li>Diseño omnidireccional de 3 copas</li>
+        <li>Resistente a condiciones ambientales exteriores</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══ 03 SENSOR + OTA ══ -->
+  <section class="section" id="sensor-opamp">
+    <div class="step-number">03</div>
+    <p class="sec-label">// Etapa 3</p>
+    <h2 class="sec-title">Implementación Sensor + OTA</h2>
+    <div class="sec-body">
+      <p>
+        Se integró el sensor de viento con el circuito de acondicionamiento de señal (OTA) diseñado
+        a transistor discreto. Se verificó que la señal del sensor fuera correctamente amplificada
+        y acondicionada para su posterior procesamiento con Arduino.
+      </p>
+    </div>
+
+    <div class="img-grid">
+      <div class="img-full">
+        <img src="images/prueba_acondicionamiento.png" alt="Sensor con OTA y LCD">
+        <div class="img-cap">// Sensor conectado a la etapa de acondicionamiento (OTA) con visualización LCD</div>
+      </div>
+      <div class="img-full">
+        <img src="images/prueba_osciloscopio.png" alt="Señal en osciloscopio">
+        <div class="img-cap">// Señal acondicionada en osciloscopio — Vpico-pico: 4.96 V</div>
+      </div>
+    </div>
+
+    <div class="hl-box">
+      <h4>Resultados</h4>
+      <ul class="hl-list">
+        <li>Señal del sensor correctamente acondicionada por el OTA</li>
+        <li>Ganancia verificada: 2 V/V</li>
+        <li>Vpico-pico medido en osciloscopio: 4.96 V</li>
+        <li>Señal estable y libre de distorsión</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══ 04 SISTEMA COMPLETO ══ -->
+  <section class="section" id="sistema-completo">
+    <div class="step-number">04</div>
+    <p class="sec-label">// Etapa 4</p>
+    <h2 class="sec-title">Sensor + Arduino + OTA + Visualización</h2>
+    <div class="sec-body">
+      <p>
+        Se integró el sistema completo: sensor de viento, circuito OTA, Arduino Uno y pantalla LCD 16x2.
+        El Arduino lee la señal acondicionada, la convierte a m/s y la muestra en tiempo real en la pantalla.
+      </p>
+    </div>
+
+    <div class="img-grid">
+      <div class="img-full">
+        <img src="images/circuito_completo.png" alt="Sistema completo integrado">
+        <div class="img-cap">// Sistema completo: sensor, OTA (PCB), Arduino Uno y LCD 16x2</div>
+      </div>
+      <div class="img-full">
+        <img src="images/lcd_medicion.png" alt="LCD mostrando medición">
+        <div class="img-cap">// Pantalla LCD 16x2 mostrando 2.2 m/s — 7.8 km/h en tiempo real</div>
+      </div>
+    </div>
+
+    <div class="hl-box">
+      <h4>Resultados</h4>
+      <ul class="hl-list">
+        <li>Sistema integrado funcionando correctamente</li>
+        <li>Visualización en tiempo real: m/s, km/h y ft/s</li>
+        <li>Conversión de voltaje a velocidad validada</li>
+        <li>Alimentación por batería portátil (power bank)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══ 05 CALIBRACIÓN ══ -->
+  <section class="section" id="calibracion">
+    <div class="step-number">05</div>
+    <p class="sec-label">// Etapa 5</p>
+    <h2 class="sec-title">Pruebas de Calibración</h2>
+    <div class="sec-body">
+      <p>
+        Se realizaron pruebas de calibración comparando las lecturas del anemómetro con referencias
+        conocidas para garantizar la precisión de las mediciones en el rango de operación del sistema.
+      </p>
+    </div>
+
+    <div class="img-full" style="margin-bottom:1rem;">
+      <img src="images/calibracion_antes.png" alt="Calibración antes de ajustes" style="width:100%;display:block;height:auto;">
+      <div class="img-cap">// Prueba de calibración antes de realizar ajustes</div>
+    </div>
+    <div class="img-full">
+      <img src="images/calibracion_despues.png" alt="Calibración después de ajustes" style="width:100%;display:block;height:auto;">
+      <div class="img-cap">// Prueba de calibración luego de realizar los ajustes</div>
+    </div>
+
+    <div class="hl-box">
+      <h4>Resultados</h4>
+      <ul class="hl-list">
+        <li>Antes de ajustes: error máximo de 50% a baja velocidad (2 m/s)</li>
+        <li>Después de ajustes: error reducido a 0% a 2 m/s y 2% a 10.1 m/s</li>
+        <li>Ajuste de parámetros en el código Arduino logró mejora significativa</li>
+        <li>Sistema calibrado con precisión aceptable en todo el rango de operación</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ══ 06 ENSAMBLAJE ══ -->
+  <section class="section" id="ensamblaje">
+    <div class="step-number">06</div>
+    <p class="sec-label">// Etapa 6</p>
+    <h2 class="sec-title">Diseño de Ensamblaje</h2>
+    <div class="sec-body">
+      <p>
+        Se diseñó y construyó el ensamblaje final del sistema en una caja resistente a las condiciones
+        ambientales. Todos los componentes fueron organizados y asegurados para garantizar la
+        portabilidad y robustez del prototipo final.
+      </p>
+    </div>
+
+    <div class="img-grid">
+      <div class="img-full">
+        <img src="images/circuito_caja.png" alt="Circuito dentro de la caja">
+        <div class="img-cap">// Interior de la caja — Arduino, OTA (PCB) y conexiones organizadas</div>
+      </div>
+      <div class="img-placeholder">
+        <span class="ph-icon">🖼️</span>
+        <span class="ph-text">Foto · Ensamblaje exterior</span>
+      </div>
+    </div>
+
+    <div class="hl-box">
+      <h4>Características del Ensamblaje</h4>
+      <ul class="hl-list">
+        <li>Caja resistente a condiciones ambientales (sol, viento, salitre)</li>
+        <li>Componentes asegurados y organizados internamente</li>
+        <li>Diseño portable e instalable en la zona especificada</li>
+        <li>Altura de instalación superior a 2 metros</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="page-nav">
+    <a href="anemometro.html">← Anemómetro</a>
+    <a href="index.html">Inicio →</a>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 2026 AvidAir · Anillo · Charris · Mora · Taborda · Universidad del Norte
+</footer>
+</body>
+</html>

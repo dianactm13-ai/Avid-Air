@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anemómetro AvidAir</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root {
+      --dark:#020a12; --surface:#071420; --surface2:#0b1e30;
+      --cyan:#00d4ff; --cyan2:#00fff7; --purple:#a855f7;
+      --text:#c8d8e8; --muted:#4a6680; --border:rgba(0,212,255,0.1);
+    }
+    html { scroll-behavior:smooth; }
+    body { font-family:'DM Sans',sans-serif; background:var(--dark); color:var(--text); overflow-x:hidden; }
+
+    .bg { position:fixed; inset:0; z-index:0;
+      background: radial-gradient(ellipse 60% 40% at 10% 10%, rgba(0,212,255,0.06) 0%,transparent 55%),
+                  radial-gradient(ellipse 50% 50% at 90% 90%, rgba(168,85,247,0.05) 0%,transparent 55%),
+                  #020a12; }
+    .grid { position:fixed; inset:0; z-index:0;
+      background-image: linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),
+                        linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);
+      background-size:60px 60px; }
+
+    /* NAV */
+    nav { position:fixed; top:0; left:0; right:0; z-index:100;
+      padding:1rem 2.5rem; display:flex; align-items:center; justify-content:space-between;
+      background:rgba(2,10,18,0.85); backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border); }
+    .nav-brand { font-family:'Bebas Neue',sans-serif; font-size:1.5rem; letter-spacing:0.1em; color:var(--cyan); text-decoration:none; }
+    .nav-brand span { color:rgba(255,255,255,0.35); }
+    .nav-back { font-size:0.75rem; letter-spacing:0.15em; text-transform:uppercase;
+      color:var(--muted); text-decoration:none; transition:color 0.2s; }
+    .nav-back:hover { color:var(--cyan); }
+    .nav-back::before { content:'← '; }
+
+    /* HERO */
+    .hero { position:relative; z-index:1; min-height:100vh; overflow:hidden; }
+    .hero-img { position:absolute; inset:0; width:100%; height:100%;
+      object-fit:cover; object-position:center;
+      filter:brightness(0.35) saturate(1.2); }
+    .hero-overlay { position:absolute; inset:0;
+      background:linear-gradient(to bottom,
+        rgba(2,10,18,0.3) 0%,
+        rgba(2,10,18,0.5) 50%,
+        rgba(2,10,18,1) 100%); }
+    .hero-content { position:relative; z-index:2;
+      display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end;
+      min-height:100vh; padding:3rem 4rem 5rem; max-width:1100px; margin:0 auto; }
+    .hero-tag { font-size:0.7rem; letter-spacing:0.25em; text-transform:uppercase;
+      color:var(--cyan); border:1px solid rgba(0,212,255,0.3);
+      padding:0.35rem 0.9rem; border-radius:3px; margin-bottom:1.5rem; display:inline-block; }
+    .hero-title { font-family:'Bebas Neue',sans-serif;
+      font-size:clamp(3.5rem,9vw,7.5rem); letter-spacing:0.03em; line-height:0.92;
+      color:#fff; margin-bottom:1.5rem; }
+    .hero-title span { display:block;
+      background:linear-gradient(90deg,var(--cyan),var(--cyan2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .hero-desc { font-size:1rem; color:rgba(200,216,232,0.7); max-width:560px;
+      line-height:1.75; margin-bottom:2.5rem; }
+    .hero-pills { display:flex; gap:1rem; flex-wrap:wrap; }
+    .pill { font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase;
+      color:var(--muted); border:1px solid rgba(0,212,255,0.15);
+      padding:0.4rem 1rem; border-radius:30px; }
+
+    /* LAYOUT */
+    .content { position:relative; z-index:1; max-width:1000px; margin:0 auto; padding:0 2rem; }
+    .section { padding:5rem 0; border-bottom:1px solid rgba(0,212,255,0.06); }
+    .section:last-child { border-bottom:none; }
+
+    .sec-label { font-size:0.65rem; letter-spacing:0.25em; text-transform:uppercase;
+      color:var(--cyan); margin-bottom:0.75rem; }
+    .sec-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(1.8rem,4vw,3rem);
+      letter-spacing:0.03em; color:#fff; margin-bottom:1.5rem; line-height:1.1; }
+    .sec-body { color:var(--muted); line-height:1.85; font-size:0.97rem; }
+    .sec-body p { margin-bottom:1.1rem; }
+    .sec-body strong { color:var(--text); }
+
+    /* PROBLEM BOX */
+    .problem-box { background:rgba(0,212,255,0.04); border:1px solid rgba(0,212,255,0.15);
+      border-left:3px solid var(--cyan); border-radius:8px; padding:2rem; margin:2rem 0; }
+    .problem-box h4 { color:var(--cyan); font-size:0.8rem; letter-spacing:0.15em;
+      text-transform:uppercase; margin-bottom:1rem; }
+    .problem-box p { font-size:0.9rem; color:var(--muted); line-height:1.75; }
+
+    /* OBJECTIVES */
+    .obj-list { list-style:none; display:flex; flex-direction:column; gap:0.75rem; margin-top:1.5rem; }
+    .obj-list li { display:flex; gap:1rem; align-items:flex-start;
+      padding:1rem 1.25rem; background:rgba(255,255,255,0.02);
+      border:1px solid rgba(0,212,255,0.08); border-radius:8px;
+      font-size:0.9rem; color:var(--muted); line-height:1.6; }
+    .obj-list li::before { content:'→'; color:var(--cyan); font-family:monospace; flex-shrink:0; margin-top:1px; }
+
+    /* REQS GRID */
+    .reqs-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+      gap:1.25rem; margin-top:2rem; }
+    .req-card { background:rgba(255,255,255,0.02); border:1px solid rgba(0,212,255,0.1);
+      border-radius:10px; padding:1.5rem; }
+    .req-icon { font-size:1.5rem; margin-bottom:0.75rem; }
+    .req-card h3 { font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:0.5rem; }
+    .req-card p { font-size:0.82rem; color:var(--muted); line-height:1.6; }
+
+    /* DIAGRAM DE BLOQUES */
+    .blocks-flow { display:flex; align-items:center; gap:0; margin:2.5rem 0; flex-wrap:wrap; justify-content:center; }
+    .block-item { background:rgba(0,212,255,0.06); border:1px solid rgba(0,212,255,0.2);
+      border-radius:8px; padding:1.25rem 1.5rem; text-align:center; min-width:130px; }
+    .block-item .b-icon { font-size:1.5rem; margin-bottom:0.4rem; }
+    .block-item .b-name { font-size:0.78rem; font-weight:600; color:var(--cyan); letter-spacing:0.05em; text-transform:uppercase; }
+    .block-item .b-desc { font-size:0.7rem; color:var(--muted); margin-top:0.3rem; line-height:1.4; }
+    .block-arrow { font-size:1.5rem; color:rgba(0,212,255,0.3); padding:0 0.5rem; }
+    .block-item.b-feed { border-color:rgba(168,85,247,0.25); background:rgba(168,85,247,0.05); }
+    .block-item.b-feed .b-name { color:var(--purple); }
+
+    /* DECISION TABLES */
+    .decision-intro { font-size:0.9rem; color:var(--muted); margin-bottom:1.5rem; }
+    .d-table { width:100%; border-collapse:collapse; margin-bottom:2.5rem; font-size:0.85rem; }
+    .d-table th { background:rgba(0,212,255,0.1); color:var(--cyan); padding:0.75rem 1rem;
+      text-align:left; font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase;
+      border-bottom:2px solid rgba(0,212,255,0.2); }
+    .d-table td { padding:0.75rem 1rem; border-bottom:1px solid rgba(0,212,255,0.05);
+      color:var(--muted); }
+    .d-table tr:hover td { background:rgba(0,212,255,0.03); }
+    .d-table .winner { color:var(--cyan2); font-weight:600; }
+    .d-table .total-row td { border-top:2px solid rgba(0,212,255,0.15); font-weight:600; }
+
+    /* WBS */
+    .phases-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+      gap:1rem; margin-top:1.5rem; }
+    .phase-card { background:rgba(255,255,255,0.02); border:1px solid rgba(0,212,255,0.1);
+      border-radius:10px; padding:1.5rem; position:relative; overflow:hidden; }
+    .phase-card::before { content:''; position:absolute; top:0; left:0; right:0;
+      height:2px; background:linear-gradient(90deg,var(--cyan),transparent); }
+    .phase-num { font-family:'Bebas Neue',sans-serif; font-size:2.5rem; color:rgba(0,212,255,0.12);
+      position:absolute; top:0.5rem; right:1rem; line-height:1; }
+    .phase-card h3 { font-size:0.8rem; font-weight:600; color:var(--text); margin-bottom:0.5rem; }
+    .phase-card ul { list-style:none; display:flex; flex-direction:column; gap:0.3rem; }
+    .phase-card ul li { font-size:0.75rem; color:var(--muted); padding-left:1rem; position:relative; }
+    .phase-card ul li::before { content:'·'; position:absolute; left:0; color:var(--cyan); }
+    .critical-badge { display:inline-block; font-size:0.6rem; letter-spacing:0.1em;
+      text-transform:uppercase; background:rgba(0,212,255,0.12); color:var(--cyan);
+      padding:0.2rem 0.5rem; border-radius:3px; margin-left:0.4rem; vertical-align:middle; }
+
+    /* GALLERY */
+    .img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+      gap:1rem; margin:2rem 0; }
+    .img-box { border-radius:10px; overflow:hidden; border:1px solid rgba(0,212,255,0.1); }
+    .img-box img { width:100%; display:block; height:200px; object-fit:cover;
+      filter:brightness(0.85); transition:filter 0.3s; }
+    .img-box:hover img { filter:brightness(1); }
+    .img-cap { padding:0.6rem 0.9rem; background:rgba(7,20,32,0.9);
+      font-size:0.7rem; letter-spacing:0.06em; color:var(--muted); }
+    .img-single { border-radius:10px; overflow:hidden; border:1px solid rgba(0,212,255,0.1); margin:2rem 0; }
+    .img-single img { width:100%; display:block; }
+
+    /* HIGHLIGHT */
+    .hl-box { background:linear-gradient(135deg,rgba(0,150,180,0.15),rgba(0,212,255,0.08));
+      border:1px solid rgba(0,212,255,0.2); border-radius:10px; padding:2rem; margin:2rem 0; }
+    .hl-box h4 { color:var(--cyan); font-size:0.8rem; letter-spacing:0.15em;
+      text-transform:uppercase; margin-bottom:1rem; }
+    .hl-box p, .hl-box li { font-size:0.9rem; color:rgba(200,216,232,0.8); line-height:1.7; }
+    .hl-list { list-style:none; display:flex; flex-direction:column; gap:0.5rem; }
+    .hl-list li { padding-left:1.5rem; position:relative; }
+    .hl-list li::before { content:'✓'; position:absolute; left:0; color:var(--cyan2); font-size:0.8rem; }
+
+    /* NAV BOTTOM */
+    .page-nav { display:flex; justify-content:space-between; padding:3rem 0; }
+    .page-nav a { text-decoration:none; font-size:0.8rem; font-weight:600;
+      letter-spacing:0.1em; text-transform:uppercase; color:var(--muted);
+      transition:color 0.2s; border:1px solid rgba(0,212,255,0.15);
+      padding:0.75rem 1.5rem; border-radius:6px; }
+    .page-nav a:hover { color:var(--cyan); border-color:rgba(0,212,255,0.4); }
+
+    footer { position:relative; z-index:1; text-align:center; padding:2rem;
+      font-size:0.75rem; color:var(--muted); border-top:1px solid var(--border); }
+
+    @media(max-width:768px) {
+      nav { padding:1rem 1.5rem; }
+      .hero-content { padding:2rem 1.5rem 4rem; }
+      .blocks-flow { flex-direction:column; gap:0.5rem; }
+      .block-arrow { transform:rotate(90deg); }
+    }
+  </style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="grid"></div>
+
+<nav>
+  <a href="index.html" class="nav-brand">Avid<span>Air</span></a>
+  <a href="index.html" class="nav-back">Volver al inicio</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <img class="hero-img" src="images/circuito_completo.png" alt="Anemómetro AvidAir">
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <span class="hero-tag">// Proyecto Principal · Electrónica 3</span>
+    <h1 class="hero-title">
+      Anemómetro<br>
+      <span>AvidAir</span>
+    </h1>
+    <p class="hero-desc">
+      Sistema portátil de medición de velocidad del viento diseñado para evaluar el potencial 
+      eólico en el sector entre el edificio Julio Muvdi y el Centro Médico de la Universidad del Norte.
+    </p>
+    <div class="hero-pills">
+      <span class="pill">EPICS · Uninorte</span>
+      <span class="pill">Barranquilla, 2026</span>
+      <span class="pill">Presupuesto: $300.000 COP</span>
+      <span class="pill">Autonomía: 2 horas</span>
+    </div>
+  </div>
+</section>
+
+<div class="content">
+
+  <!-- PLANTEAMIENTO -->
+  <section class="section" id="problema">
+    <p class="sec-label">// 01 · Contexto</p>
+    <h2 class="sec-title">Planteamiento del Problema</h2>
+    <div class="sec-body">
+      <p>
+        En Barranquilla, el aprovechamiento de la energía eólica representa una alternativa para la 
+        generación de energía sostenible; sin embargo, su implementación requiere condiciones adecuadas 
+        de velocidad del viento. La generación eólica requiere velocidades típicamente <strong>superiores a 3–4 m/s</strong> 
+        para ser viable, por lo que se hace necesario evaluar si existen las condiciones adecuadas a nivel local.
+      </p>
+      <p>
+        Actualmente, existe un desconocimiento de las condiciones reales del viento en la ciudad, lo que 
+        dificulta determinar la viabilidad de este tipo de proyectos. En el sector comprendido entre el 
+        edificio Julio Muvdi y el Centro Médico de la Universidad del Norte, <strong>no se cuenta con información 
+        cuantitativa confiable</strong> sobre el comportamiento del viento.
+      </p>
+    </div>
+
+    <div class="problem-box">
+      <h4>Situación Actual</h4>
+      <p>
+        Previamente estaba instalado un aerogenerador en este espacio, el cual ya no puede ser utilizado, 
+        pero se puede aprovechar su base como soporte para la implementación del nuevo dispositivo.
+        Esta ausencia de datos impide establecer si la zona posee el potencial necesario para la generación 
+        eólica, conduciendo a posibles inversiones ineficientes o inviables.
+      </p>
+    </div>
+  </section>
+
+  <!-- JUSTIFICACIÓN -->
+  <section class="section" id="justificacion">
+    <p class="sec-label">// 02 · Justificación</p>
+    <h2 class="sec-title">¿Por Qué AvidAir?</h2>
+    <div class="sec-body">
+      <p>
+        Al realizar el diseño, construcción e implementación de un anemómetro accesible y funcional, será 
+        posible recopilar información cuantitativa confiable sobre la velocidad del viento, permitiendo 
+        reconocer las condiciones de disponibilidad del recurso eólico a nivel local.
+      </p>
+      <p>
+        Esta propuesta contribuirá a mejorar la toma de decisiones en proyectos académicos y de ingeniería, 
+        proporcionando <strong>valores empíricos más confiables</strong> que los basados en estimaciones. De este 
+        modo, se evita la toma de decisiones que resulten en inversiones innecesarias y se promueve el uso 
+        eficaz de recursos.
+      </p>
+    </div>
+  </section>
+
+  <!-- OBJETIVOS -->
+  <section class="section" id="objetivos">
+    <p class="sec-label">// 03 · Objetivos</p>
+    <h2 class="sec-title">Objetivos del Proyecto</h2>
+    <div class="sec-body">
+      <p><strong>Objetivo general:</strong> Implementar un anemómetro para estimar el potencial eólico del sector 
+      comprendido entre el Centro Médico y el edificio Julio Muvdi de la Universidad del Norte.</p>
+    </div>
+    <ul class="obj-list">
+      <li>Diseñar el circuito de adecuación de señal del sensor del anemómetro.</li>
+      <li>Diseñar o implementar el procesamiento de señal (Arduino Uno).</li>
+      <li>Crear el módulo de visualización de datos en tiempo real (LCD 16x2).</li>
+      <li>Validar el funcionamiento del dispositivo implementado bajo condiciones reales de operación.</li>
+    </ul>
+  </section>
+
+  <!-- REQUERIMIENTOS -->
+  <section class="section" id="requerimientos">
+    <p class="sec-label">// 04 · Requerimientos del Cliente</p>
+    <h2 class="sec-title">Requerimientos</h2>
+    <div class="reqs-grid">
+      <div class="req-card">
+        <div class="req-icon">📡</div>
+        <h3>Variables de Medición</h3>
+        <p>El sistema prioriza la medición de velocidad del viento como variable principal del proyecto.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">📺</div>
+        <h3>Visualización en Tiempo Real</h3>
+        <p>Mediciones presentadas en tiempo real en la parte inferior de la estructura, accesible al usuario.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">🧳</div>
+        <h3>Portabilidad</h3>
+        <p>Capaz de extraerse y ubicarse en la zona especificada. No requiere dimensiones compactas pero sí encapsulado robusto.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">☀️</div>
+        <h3>Resistencia Ambiental</h3>
+        <p>Resistente a sol, viento con arena y salitre. Diseñado para mantenimiento y limpieza periódica.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">🔋</div>
+        <h3>Autonomía</h3>
+        <p>Alimentación por fuentes propias. No depende de tomas eléctricas. Mínimo 2 horas de operación continua.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">🧭</div>
+        <h3>Omnidireccional</h3>
+        <p>Capaz de medir el viento en cualquier dirección. El diseño se autodirecciona automáticamente.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">📏</div>
+        <h3>Altura Mínima</h3>
+        <p>El dispositivo no puede estar a una altura por debajo de 2 metros sobre el suelo.</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">💰</div>
+        <h3>Presupuesto</h3>
+        <p>Presupuesto máximo de <strong style="color:var(--cyan)">$300.000 COP</strong>. Selección eficiente de componentes.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIAGRAMA DE BLOQUES -->
+  <section class="section" id="diagrama">
+    <p class="sec-label">// 05 · Diseño Conceptual</p>
+    <h2 class="sec-title">Diagrama de Bloques del Sistema</h2>
+    <p class="sec-body" style="margin-bottom:0">
+      <p style="color:var(--muted);font-size:0.95rem;margin-bottom:1.5rem">
+        El sistema AvidAir se compone de cuatro etapas principales: captura, acondicionamiento, 
+        procesamiento y visualización, todas alimentadas por una fuente autónoma (batería).
+      </p>
+    </p>
+
+    <div class="blocks-flow">
+      <div class="block-item">
+        <div class="b-icon">💨</div>
+        <div class="b-name">Sensor</div>
+        <div class="b-desc">Velocidad del viento<br>0–25 m/s · Señal analógica</div>
+      </div>
+      <div class="block-arrow">→</div>
+      <div class="block-item">
+        <div class="b-icon">⚡</div>
+        <div class="b-name">Adecuación</div>
+        <div class="b-desc">OTA discreto<br>Acondicionamiento</div>
+      </div>
+      <div class="block-arrow">→</div>
+      <div class="block-item">
+        <div class="b-icon">🖥️</div>
+        <div class="b-name">Procesamiento</div>
+        <div class="b-desc">Arduino Uno<br>V → m/s</div>
+      </div>
+      <div class="block-arrow">→</div>
+      <div class="block-item">
+        <div class="b-icon">📟</div>
+        <div class="b-name">Visualización</div>
+        <div class="b-desc">LCD 16x2<br>Tiempo real</div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:1rem;color:var(--muted);font-size:0.8rem">
+      ↑ Alimentación: Batería autónoma (mín. 2 horas) ↑
+    </div>
+
+    <!-- TABLA DECISIÓN: PROCESAMIENTO -->
+    <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:#fff;margin:3rem 0 0.5rem;letter-spacing:0.04em">Tabla de Decisión — Procesamiento</h3>
+    <p class="decision-intro">Selección entre Arduino Uno, ESP32 y Raspberry Pi según criterios ponderados.</p>
+    <div style="overflow-x:auto">
+    <table class="d-table">
+      <thead>
+        <tr>
+          <th>Criterio</th><th>Peso</th>
+          <th>Arduino Uno</th><th>ESP32</th><th>Raspberry Pi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Costo del componente</td><td>25%</td><td class="winner">1.25</td><td>1.00</td><td>0.25</td></tr>
+        <tr><td>Bajo consumo energético</td><td>20%</td><td class="winner">1.00</td><td>0.60</td><td>0.20</td></tr>
+        <tr><td>Entradas analógicas nativas (ADC)</td><td>20%</td><td class="winner">1.00</td><td class="winner">1.00</td><td>0.20</td></tr>
+        <tr><td>Facilidad de programación</td><td>15%</td><td class="winner">0.75</td><td>0.60</td><td>0.30</td></tr>
+        <tr><td>Disponibilidad local / repuestos</td><td>10%</td><td class="winner">0.50</td><td>0.40</td><td>0.20</td></tr>
+        <tr><td>Compatibilidad con pantalla LCD</td><td>10%</td><td class="winner">0.50</td><td class="winner">0.50</td><td>0.40</td></tr>
+        <tr class="total-row"><td><strong>PUNTAJE TOTAL</strong></td><td>100%</td><td class="winner">5.00 ✓</td><td>4.10</td><td>1.55</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <!-- TABLA DECISIÓN: DISPLAY -->
+    <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:#fff;margin:2rem 0 0.5rem;letter-spacing:0.04em">Tabla de Decisión — Pantalla</h3>
+    <p class="decision-intro">Selección entre LCD 16x2, Display 7 segmentos y OLED 0.96".</p>
+    <div style="overflow-x:auto">
+    <table class="d-table">
+      <thead>
+        <tr>
+          <th>Criterio</th><th>Peso</th>
+          <th>LCD 16x2</th><th>Display 7 seg.</th><th>OLED 0.96"</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Costo del componente</td><td>25%</td><td class="winner">1.25</td><td>1.00</td><td>0.75</td></tr>
+        <tr><td>Bajo consumo energético</td><td>20%</td><td>0.60</td><td>0.80</td><td class="winner">1.00</td></tr>
+        <tr><td>Legibilidad en exteriores / sol</td><td>20%</td><td>0.80</td><td class="winner">1.00</td><td>0.40</td></tr>
+        <tr><td>Facilidad de conexión con Arduino</td><td>15%</td><td class="winner">0.75</td><td>0.45</td><td>0.60</td></tr>
+        <tr><td>Cantidad de información mostrada</td><td>10%</td><td class="winner">0.50</td><td>0.20</td><td class="winner">0.50</td></tr>
+        <tr><td>Disponibilidad local / repuestos</td><td>10%</td><td class="winner">0.50</td><td>0.40</td><td>0.30</td></tr>
+        <tr class="total-row"><td><strong>PUNTAJE TOTAL</strong></td><td>100%</td><td class="winner">4.40 ✓</td><td>3.85</td><td>3.55</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <!-- WBS -->
+  <section class="section" id="wbs">
+    <p class="sec-label">// 06 · Planificación</p>
+    <h2 class="sec-title">WBS — Fases del Proyecto</h2>
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:2rem">
+      Duración total: <strong style="color:var(--text)">10 semanas</strong> (Wk 8 → Wk 17/18) · 
+      Ruta crítica: 1.1→1.5→1.6→2.1→2.4→3.1→3.2→3.4→4.1→4.4→4.5→5.1→5.3→5.6
+    </p>
+    <div class="phases-grid">
+      <div class="phase-card">
+        <span class="phase-num">1</span>
+        <h3>Identificación del Proyecto <span class="critical-badge">CRÍTICA</span></h3>
+        <ul>
+          <li>Análisis del problema y contexto</li>
+          <li>Identificación de stakeholders</li>
+          <li>Definición de requerimientos del cliente</li>
+          <li>Definición de alcance (Scope)</li>
+          <li>Elaboración WBS y cronograma</li>
+          <li>Entrega propuesta de diseño</li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">2</span>
+        <h3>Desarrollo de Especificaciones <span class="critical-badge">CRÍTICA</span></h3>
+        <ul>
+          <li>Definición de criterios de diseño</li>
+          <li>Análisis del entorno de instalación</li>
+          <li>Benchmarking de soluciones existentes</li>
+          <li>Selección del tipo de anemómetro</li>
+          <li>Selección de tecnología de procesamiento</li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">3</span>
+        <h3>Diseño Conceptual <span class="critical-badge">CRÍTICA</span></h3>
+        <ul>
+          <li>Lluvia de ideas de soluciones</li>
+          <li>Descomposición funcional del sistema</li>
+          <li>Tabla de decisiones de diseño</li>
+          <li>Diagrama de bloques del sistema</li>
+          <li>Simulaciones preliminares (LTSpice)</li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">4</span>
+        <h3>Diseño Detallado <span class="critical-badge">CRÍTICA</span></h3>
+        <ul>
+          <li>Diseño circuito sensor y OTA <span class="critical-badge">CR</span></li>
+          <li>Diseño unidad procesamiento y LCD</li>
+          <li>Diseño alimentación (batería) y estructura</li>
+          <li>Simulación completa y análisis DFMEA <span class="critical-badge">CR</span></li>
+          <li>Construcción, pruebas y calibración <span class="critical-badge">CR</span></li>
+        </ul>
+      </div>
+      <div class="phase-card">
+        <span class="phase-num">5</span>
+        <h3>Entrega <span class="critical-badge">CRÍTICA</span></h3>
+        <ul>
+          <li>Validación final en campo (Uninorte) <span class="critical-badge">CR</span></li>
+          <li>Documentación técnica</li>
+          <li>Informe final y código fuente <span class="critical-badge">CR</span></li>
+          <li>Cuaderno de diseño (Notion) — continuo</li>
+          <li>Sitio web del equipo — continuo</li>
+          <li>Design Review 2 <span class="critical-badge">CR</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALCANCE Y LIMITACIONES -->
+  <section class="section" id="alcance">
+    <p class="sec-label">// 07 · Scope</p>
+    <h2 class="sec-title">Alcance y Limitaciones</h2>
+
+    <div class="hl-box">
+      <h4>Alcances del Proyecto</h4>
+      <ul class="hl-list">
+        <li>Diseño y construcción de anemómetro portátil instalable en las bases del Campus</li>
+        <li>Circuito de acondicionamiento de señal (OTA) para adecuar la salida del sensor</li>
+        <li>Unidad de procesamiento que convierte la señal a velocidad en m/s</li>
+        <li>Módulo de visualización en tiempo real (LCD 16x2)</li>
+        <li>Validación operativa en el sitio de instalación con condiciones reales</li>
+        <li>Entregables: prototipo funcional + código fuente + informe técnico</li>
+      </ul>
+    </div>
+
+    <div class="problem-box" style="margin-top:1.5rem">
+      <h4>Limitaciones</h4>
+      <p>
+        El proyecto se limita a la medición instantánea de velocidad del viento. No incluye: dirección del flujo,
+        temperatura ni humedad. No cuenta con almacenamiento de datos ni análisis estadístico histórico. 
+        No garantiza autonomía superior a 2 horas ni operación bajo lluvia o ráfagas extremas. 
+        Uso exclusivo en la zona especificada (Julio Muvdi – Centro Médico).
+      </p>
+    </div>
+  </section>
+
+  <!-- RECURSOS -->
+  <section class="section" id="recursos">
+    <p class="sec-label">// 08 · Recursos</p>
+    <h2 class="sec-title">Disponibilidad de Recursos</h2>
+    <div class="reqs-grid">
+      <div class="req-card">
+        <div class="req-icon">🔬</div>
+        <h3>Instrumentos de Laboratorio</h3>
+        <p>Multímetro, Generador de señales, Fuente DC, Osciloscopio</p>
+      </div>
+      <div class="req-card">
+        <div class="req-icon">🏗️</div>
+        <h3>Infraestructura</h3>
+        <p>Laboratorio EPICS · Universidad del Norte</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESO Y PRUEBAS -->
+  <section class="section" id="proceso">
+    <p class="sec-label">// 09 · Proceso y Pruebas</p>
+    <h2 class="sec-title">Proceso y Pruebas</h2>
+    <p style="color:var(--muted);font-size:0.95rem;margin-bottom:2.5rem;line-height:1.75">
+      Registro fotográfico del proceso de construcción, integración y validación del sistema AvidAir.
+    </p>
+
+    <!-- Fila 1: sensor + osciloscopio -->
+    <div class="img-grid">
+      <div class="img-box">
+        <img src="images/prueba_acondicionamiento.png" alt="Sensor con etapa de acondicionamiento">
+        <div class="img-cap">// Sensor de velocidad con etapa de acondicionamiento (OTA) y visualización LCD</div>
+      </div>
+      <div class="img-box">
+        <img src="images/prueba_osciloscopio.png" alt="Señal en osciloscopio">
+        <div class="img-cap">// Señal del sensor en osciloscopio — Vpico-pico: 4.96 V</div>
+      </div>
+    </div>
+
+    <!-- Fila 2: circuito completo + caja -->
+    <div class="img-grid" style="margin-top:1rem">
+      <div class="img-box">
+        <img src="images/circuito_completo.png" alt="Circuito completo del anemómetro">
+        <div class="img-cap">// Sistema completo: sensor, OTA, Arduino Uno y visualización LCD</div>
+      </div>
+      <div class="img-box">
+        <img src="images/circuito_caja.png" alt="Circuito organizado en caja de entrega">
+        <div class="img-cap">// Circuito organizado dentro de la caja de entrega final</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-nav">
+    <a href="index.html">← Inicio</a>
+    <a href="proceso.html">Proceso y Pruebas →</a>
+  </div>
+
+</div>
+
+<footer>
+  &copy; 2026 AvidAir · Anillo · Charris · Mora · Taborda · Universidad del Norte
+</footer>
+</body>
+</html>
